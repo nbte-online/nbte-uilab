@@ -1,0 +1,1 @@
+<plugin><name>UiLab</name><type>App</type><file>{pluginDir}/UiLab</file><config><autoStart>yes</autoStart><dependencies><pluginAppConnector><type>Etch</type><id>416</id><asyncCallbacks>yes</asyncCallbacks></pluginAppConnector></dependencies><parameters><DescFile>{pluginDir}/UiLab.xml</DescFile></parameters></config></plugin>

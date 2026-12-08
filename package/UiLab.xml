@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UiLab: stock HMI components beyond label / button / list (docs/sdk-custom-ui.md, T2 and T9 prep).
+     State 100: entry page.  State 110: gauge as a slider (51), checkbox (52), int model (53), animated gauge (54).
+     State 120: surfaceComponent experiment (T9) - observe only whether the HMI grants RHMI_PERM_LAYER; the app pushes
+     a surface id into model 61 only when asked ("Push surface id") and only from /dev/shmem/uilab-surface.txt.
+     Every focus / shown event and action value is logged to /dev/shmem/uilab.log. Ids shared with src/uilab_app.cpp. -->
+<pluginApps>
+  <pluginApp applicationType="Custom" applicationWeight="196" entryButtonFocusID="32759" insertAfterFocusID="7514" insertStateID="50" text="UI Lab">
+    <entryButton id="1" action="30" />
+    <actions>
+      <hmiAction id="30" target="100" />
+      <hmiAction id="31" target="110" />
+      <hmiAction id="32" target="120" />
+      <raAction id="21" />
+      <raAction id="22" />
+      <raAction id="23" />
+      <raAction id="24" />
+      <raAction id="25" />
+      <raAction id="26" />
+      <raAction id="27" />
+    </actions>
+    <models>
+      <raDataModel id="40" />
+      <raDataModel id="41" />
+      <raDataModel id="42" />
+      <raDataModel id="43" />
+      <raGaugeModel id="51" increment="1" max="100" min="0" value="50" />
+      <raBoolModel id="52" />
+      <raIntModel id="53" />
+      <raGaugeModel id="54" increment="5" max="100" min="0" value="0" />
+      <raIntModel id="61" />
+      <raIntModel id="62" />
+    </models>
+    <hmiStates>
+      <hmiState id="100" text="UI Lab">
+        <components>
+          <label id="140" model="40" text="UI Lab"><properties><property id="2" value="false"/></properties></label>
+          <label id="141" model="41" text=" "><properties><property id="2" value="false"/></properties></label>
+          <button id="101" action="31" text="Controls: gauge, checkbox, int model" />
+          <button id="102" action="32" text="Surface lab (T9)" />
+          <button id="103" action="25" text="Reset values" />
+        </components>
+      </hmiState>
+      <hmiState id="110" parentId="100" text="Controls">
+        <components>
+          <gauge id="111" action="21" changeAction="22" model="51" text="Slider" />
+          <checkbox id="112" action="23" model="52" text="Animate" />
+          <gauge id="113" action="26" changeAction="27" model="54" text="Animated bar" />
+          <label id="114" model="53" text="0"><properties><property id="2" value="false"/></properties></label>
+          <label id="115" model="42" text=" "><properties><property id="2" value="false"/></properties></label>
+        </components>
+      </hmiState>
+      <hmiState id="120" parentId="100" text="Surface lab">
+        <components>
+          <label id="121" model="43" text=" "><properties><property id="2" value="false"/></properties></label>
+          <surfaceComponent id="122" surfaceIdModel="61" layerIdModel="62">
+            <properties><property id="9" value="378"/><property id="10" value="243"/><property id="20" value="60"/><property id="21" value="120"/></properties>
+          </surfaceComponent>
+          <button id="123" action="24" text="Push surface id" />
+        </components>
+      </hmiState>
+    </hmiStates>
+  </pluginApp>
+</pluginApps>
