@@ -1,6 +1,6 @@
 # nbte-uilab
 
-UiLab: Showcase of stock HMI components: gauge, checkbox, int model, surface experiment.
+UiLab: Вітрина стокових компонентів HMI: шкала, чекбокс, int-модель, експеримент із поверхнею.
 
 English: [README.md](README.md)
 
