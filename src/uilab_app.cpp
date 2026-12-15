@@ -15,8 +15,9 @@
 //            (raGaugeModel), 61 surface id / 62 layer id (raIntModel, surfaceComponent 122)
 #include "qnxmini.h"
 #include "bmw_pluginapp.hpp"
+#include "nbte_apps.hpp"
 
-#define UILAB_VERSION "0.1.0"
+#define UILAB_VERSION "0.2.1"
 
 namespace {
 
@@ -26,6 +27,10 @@ const unsigned kActSliderPress = 21, kActSliderChange = 22, kActCheckbox = 23, k
 const unsigned kModelVersion = 40, kModelEvents = 41, kModelReadout = 42, kModelSurfaceStatus = 43;
 const unsigned kModelSlider = 51, kModelAnimate = 52, kModelTick = 53, kModelBar = 54;
 const unsigned kModelSurfaceId = 61, kModelLayerId = 62;
+// T34 notification experiment (res/UiLab.xml <events>): popup state 700, its text model 44, "Later" action 28,
+// popup event 710, status-bar icon event 711. Raised by writing "<mode> <text>" to /dev/shmem/uilab-notify.
+const unsigned kModelPopupText = 44, kActPopupLater = 28, kEventPopup = 710, kEventIcon = 711;
+const char* const kNotifyFile = "/dev/shmem/uilab-notify";
 
 const char* const kLogPath = "/dev/shmem/uilab.log";
 const char* const kSurfaceFile = "/dev/shmem/uilab-surface.txt";
@@ -106,6 +111,7 @@ const StateHook kHooks[] = {
     {kStateMain, bmw::kHandlerFocus, "focus"},       {kStateMain, bmw::kHandlerShown, "shown"},
     {kStateControls, bmw::kHandlerFocus, "focus"},   {kStateControls, bmw::kHandlerShown, "shown"},
     {kStateSurface, bmw::kHandlerFocus, "focus"},    {kStateSurface, bmw::kHandlerShown, "shown"},
+    {700, bmw::kHandlerFocus, "focus"},              {700, bmw::kHandlerShown, "shown"},
 };
 
 bool onStateEvent(void* ctx, const bmw::Parcel& args) {
@@ -222,6 +228,46 @@ bool onPushSurface(void*, const bmw::Parcel&) {
     return true;
 }
 
+// ---- T34 notification experiment ---------------------------------------------------------------------------------
+// The HMI's popup call format is unknown, so each mode tries one shape; the HMI log says which one opened the popup:
+//   map <text>     triggerEventWithMap(710, {0: true})      close          triggerEventWithMap(710, {0: false})
+//   plain <text>   triggerEvent(710)                        icon1 / icon0  triggerEventWithMap(711, {0: on})
+//   parcel <text>  triggerEvent(710, Parcel(true))
+void triggerBool(bmw::PluginApp* app, unsigned event, bool on) {
+    bmw::Map<unsigned, bmw::Variant> params;
+    params[0].m_obj = new bmw::Variant::ObjectContainer<bool>(on);
+    app->triggerEventWithMap(event, params);
+}
+
+void pollNotify(bmw::PluginApp* app) {
+    char text[200] = {0};
+    int fd = open(kNotifyFile, O_RDONLY);
+    if (fd < 0) return;
+    int n = (int)read(fd, text, sizeof text - 1);
+    close(fd);
+    fd = open(kNotifyFile, O_WRONLY | O_TRUNC);       // consumed: empty it (unlink is not among the HMI's imports)
+    if (fd >= 0) close(fd);
+    if (n <= 0) return;
+    while (n > 0 && (text[n - 1] == '\n' || text[n - 1] == ' ')) text[--n] = 0;
+    char* message = strchr(text, ' ');
+    if (message) *message++ = 0;
+    if (message && *message) app->updateModel(kModelPopupText, message);
+    ulog("notify %s '%s'", text, message ? message : "");
+    if (!strcmp(text, "map")) triggerBool(app, kEventPopup, true);
+    else if (!strcmp(text, "close")) triggerBool(app, kEventPopup, false);
+    else if (!strcmp(text, "plain")) app->triggerEvent(kEventPopup);
+    else if (!strcmp(text, "parcel")) app->triggerEvent(kEventPopup, bmw::Parcel(true));
+    else if (!strcmp(text, "icon1")) triggerBool(app, kEventIcon, true);
+    else if (!strcmp(text, "icon0")) triggerBool(app, kEventIcon, false);
+    else ulog("notify: unknown mode %s", text);
+}
+
+bool onPopupLater(void*, const bmw::Parcel&) {
+    ulog("action %u popup later", kActPopupLater);
+    if (g_live) triggerBool(g_live, kEventPopup, false);
+    return true;
+}
+
 // ---- animation (bmw::Runnable stand-in: vtable D1, D0, run) -------------------------------------------------------
 
 struct TickRunnable { void** vptr; };
@@ -234,6 +280,7 @@ void runnableNoop(void*) {}
 void tickRun(void*) {
     bmw::PluginApp* app = g_live;
     if (!app) { g_ticking = false; return; }
+    pollNotify(app);
     const bool visible = g_controlsShown || !g_sawShownEvent;
     if (g_animate && visible) {
         g_bar += g_barDir * kBarStep;
@@ -283,6 +330,7 @@ bool appOnInit(bmw::PluginApp* self) {
     addAction(self, kActCheckbox, &onCheckbox, 0);
     addAction(self, kActPushSurface, &onPushSurface, 0);
     addAction(self, kActReset, &onReset, 0);
+    addAction(self, kActPopupLater, &onPopupLater, 0);
     const bool ok = self->onInit();
     self->updateModel(kModelVersion, "UiLab " UILAB_VERSION " - stock components showcase");
     self->updateModel(kModelSlider, g_slider);
@@ -336,6 +384,9 @@ void destroyApp(void* app) {
 }
 
 } // namespace
+
+// Lets the Apps list show the entry page (nbte_apps.hpp).
+NBTE_OPEN_SCREEN(g_live, 60)
 
 extern "C" __attribute__((visibility("hidden"))) void _init(void) { ulog("dlopen UiLab " UILAB_VERSION); }
 

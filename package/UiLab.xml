@@ -18,6 +18,8 @@
       <raAction id="25" />
       <raAction id="26" />
       <raAction id="27" />
+      <hmiAction id="33" target="100" />
+      <raAction id="28" />
     </actions>
     <models>
       <raDataModel id="40" />
@@ -30,7 +32,16 @@
       <raGaugeModel id="54" increment="5" max="100" min="0" value="0" />
       <raIntModel id="61" />
       <raIntModel id="62" />
+      <raDataModel id="44" />
+      <imageIdModel id="45" />
     </models>
+    <events>
+      <!-- T34 notification experiment: popup 700 over any screen, status-bar icon; raised from /dev/shmem/uilab-notify -->
+      <popupEvent id="710" target="700" priority="1" />
+      <notificationIconEvent id="711" imageIdModel="45" />
+      <!-- the Apps list opens the entry page through this (NBTE_OPEN_SCREEN in src/uilab_app.cpp) -->
+      <focusEvent id="60" target="100" />
+    </events>
     <hmiStates>
       <hmiState id="100" text="UI Lab">
         <components>
@@ -59,6 +70,13 @@
           <button id="123" action="24" text="Push surface id" />
         </components>
       </hmiState>
+      <popupHmiState id="700" text="UI Lab">
+        <components>
+          <label id="701" model="44" text=" "><properties><property id="2" value="false"/></properties></label>
+          <button id="702" action="33" text="Open UI Lab" />
+          <button id="703" action="28" text="Later" />
+        </components>
+      </popupHmiState>
     </hmiStates>
   </pluginApp>
 </pluginApps>
